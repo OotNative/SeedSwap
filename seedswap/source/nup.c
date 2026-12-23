@@ -550,6 +550,15 @@ Nup *nup_open(NupReadFn read, void *user, uint64_t size, char *err, size_t errn)
                     n->titles[k].title_id == (n->titles[n->under].title_id | 0x800) &&
                     (!n->titles[n->under].update || n->titles[k].version > n->titles[n->under].version))
                     n->under = k;
+            if (n->under < 0) {
+                for (int k = 0; k < n->count; k++)
+                    if (n->titles[k].addon && n->titles[k].romfs != NUP_NONE &&
+                        (((n->titles[k].title_id & ~0xfffull) - 0x1000) & 0x00fffffffffff000ull) ==
+                        (tid & 0x00fffffffffff000ull)) {
+                        n->under = k;
+                        break;
+                    }
+            }
             if (n->under < 0) select_merged_romfs(n, tid, s1);
         }
         const NupTitle *t = nup_newest(n);
